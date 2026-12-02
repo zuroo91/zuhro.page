@@ -1,14 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { GraduationCap, CheckCircle2, BadgeCheck, Code2 } from "lucide-react";
-import {
-  Reveal,
-  staggerContainer,
-  staggerItem,
-} from "@/components/motion";
+import { gsap } from "@/lib/gsap";
 
 const WORK_VALUES = [
   "Selalu berusaha meningkatkan kualitas hasil kerja",
@@ -17,114 +12,166 @@ const WORK_VALUES = [
 ];
 
 export default function AboutPage() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, -70]);
-  const glowY = useTransform(scrollYProgress, [0, 1], [0, 140]);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Hero image reveal (slide + scale) & text directional entrance
+      const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      heroTl
+        .from(".about-image-wrap", {
+          x: -55,
+          scale: 0.9,
+          opacity: 0,
+          duration: 0.8,
+        })
+        .from(
+          ".about-image-inner",
+          {
+            scale: 1.2,
+            duration: 1,
+          },
+          "<"
+        )
+        .from(
+          ".about-badge",
+          { y: -20, opacity: 0, duration: 0.5 },
+          "-=0.55"
+        )
+        .from(
+          ".about-title",
+          { x: -35, opacity: 0, duration: 0.6 },
+          "-=0.4"
+        )
+        .from(
+          ".about-bio",
+          { x: 40, opacity: 0, duration: 0.65 },
+          "-=0.45"
+        );
+
+      // Hero parallax on scroll
+      gsap.to(".about-glow", {
+        y: 130,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".about-hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.6,
+        },
+      });
+
+      gsap.to(".about-image-parallax", {
+        y: -55,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".about-hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.6,
+        },
+      });
+
+      // Left card slides from left, Right card slides from right
+      gsap.from(".about-card-left", {
+        x: -75,
+        y: 25,
+        opacity: 0,
+        duration: 0.8,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ".about-details",
+          start: "top 84%",
+          once: true,
+        },
+      });
+
+      gsap.from(".about-card-right", {
+        x: 75,
+        y: 25,
+        opacity: 0,
+        duration: 0.8,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ".about-details",
+          start: "top 84%",
+          once: true,
+        },
+      });
+
+      // Work values list items: alternating stagger
+      gsap.from(".about-value-item", {
+        x: (i) => (i % 2 === 0 ? -36 : 36),
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.14,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ".about-values-list",
+          start: "top 85%",
+          once: true,
+        },
+      });
+    }, rootRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <div className="w-full">
+    <div ref={rootRef} className="w-full overflow-x-clip">
       {/* ============================ HERO ============================= */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden border-b border-white/[0.06]"
-      >
+      <section className="about-hero relative overflow-hidden border-b border-white/[0.06]">
         <div className="absolute inset-0 bg-spotify-gradient" />
-        <motion.div
-          style={{ y: glowY }}
-          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-sp-green/20 blur-[110px]"
-        />
+        <div className="about-glow pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sp-green/20 blur-[100px]" />
 
         <div className="relative z-[2] max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-12 flex flex-col md:flex-row items-center md:items-end gap-8">
-          <motion.div
-            style={{ y: imageY }}
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="relative shrink-0"
-          >
-            <div className="relative w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden border border-white/10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+          <div className="about-image-parallax relative shrink-0">
+            <div className="about-image-wrap relative w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden border border-white/10 shadow-2xl group">
               <Image
                 src="/pfp.jpeg"
                 alt="foto ku"
                 fill
                 priority
                 sizes="(max-width: 640px) 176px, 208px"
-                className="object-cover"
+                className="about-image-inner object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent" />
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-center md:text-left max-w-2xl"
-          >
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-sp-green-light mb-3">
-              <BadgeCheck size={14} />
+          <div className="text-center md:text-left max-w-2xl">
+            <div className="about-badge inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-3 py-1 text-xs font-mono uppercase tracking-wider text-sp-green-light mb-3">
+              <BadgeCheck size={15} />
               <span>Developer Profile</span>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-none">
+            <h1 className="about-title text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
               Zuhro
             </h1>
 
-            <p className="mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed">
-              Pelajar SMKN 8 Malang jurusan RPL yang fokus pada pengembangan web
-              dan mobile. Memiliki ketertarikan dalam membuat tampilan aplikasi
-              yang rapi, responsif, dan user-friendly. Terbiasa menggunakan
-              Flutter serta terus mengembangkan kemampuan melalui berbagai
-              project.
+            <p className="about-bio mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed">
+              Software Engineer student at SMKN 8 Malang with a focus on web and mobile development. Interested in creating clean, responsive, and user-friendly interfaces. Experienced in using Flutter and continuously improving my skills through hands-on projects.
             </p>
-
-            <div className="mt-5 flex flex-wrap items-center justify-center md:justify-start gap-2 text-[11px] font-mono uppercase tracking-wider">
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-zinc-300">
-                SMKN 8 Malang
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-zinc-300">
-                Rekayasa Perangkat Lunak
-              </span>
-              <span className="rounded-full border border-sp-green/30 bg-sp-green/10 px-3 py-1 text-sp-green-light">
-                Flutter
-              </span>
-            </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* ============================ DETAILS ========================= */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Pendidikan */}
-        <motion.div
-          initial={{ opacity: 0, y: 34 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.6 }}
-          className="group flex flex-col justify-between rounded-2xl border border-white/[0.06] bg-[#181818] p-6 transition-colors hover:border-sp-green/30"
-        >
+      {/* ========================= DETAILS GRID ======================== */}
+      <section className="about-details max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Pendidikan Saat Ini */}
+        <div className="about-card-left bg-[#181818] border border-white/[0.06] rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-3 mb-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sp-green/10 border border-sp-green/20 text-sp-green-light">
-                <GraduationCap size={18} />
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-sp-green/15 border border-sp-green/30 flex items-center justify-center text-sp-green-light">
+                <GraduationCap size={20} />
               </div>
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">
-                  Education
-                </p>
-                <h2 className="text-lg font-bold text-white">
-                  Pendidikan Saat Ini
-                </h2>
-              </div>
+              <h2 className="text-xl font-bold text-white">
+                Pendidikan Saat Ini
+              </h2>
             </div>
 
-            <div className="space-y-3">
-              <div className="rounded-xl border border-white/[0.05] bg-[#121212] p-4 transition-colors group-hover:border-white/10">
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-[#121212] border border-white/[0.05]">
+                <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
                   Sekolah
                 </p>
                 <p className="mt-1 text-base font-semibold text-white">
@@ -132,8 +179,8 @@ export default function AboutPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.05] bg-[#121212] p-4 transition-colors group-hover:border-white/10">
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">
+              <div className="p-4 rounded-xl bg-[#121212] border border-white/[0.05]">
+                <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
                   Jurusan
                 </p>
                 <p className="mt-1 text-base font-semibold text-white">
@@ -143,51 +190,37 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <div className="mt-5 flex items-center gap-2 border-t border-white/[0.06] pt-4 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-            <Code2 size={14} className="text-sp-green-light" />
+          <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center gap-2 text-xs font-mono text-zinc-400">
+            <Code2 size={15} className="text-sp-green-light" />
             <span>Focus: Web &amp; Mobile Development (Flutter)</span>
           </div>
-        </motion.div>
+        </div>
 
         {/* Nilai Kerja */}
-        <Reveal>
-          <div className="h-full rounded-2xl border border-white/[0.06] bg-[#181818] p-6 transition-colors hover:border-sp-green/30">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sp-green/10 border border-sp-green/20 text-sp-green-light">
-                <CheckCircle2 size={18} />
-              </div>
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">
-                  Mindset
-                </p>
-                <h2 className="text-lg font-bold text-white">Nilai Kerja</h2>
-              </div>
+        <div className="about-card-right bg-[#181818] border border-white/[0.06] rounded-2xl p-6 sm:p-7">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-sp-green/15 border border-sp-green/30 flex items-center justify-center text-sp-green-light">
+              <CheckCircle2 size={20} />
             </div>
-
-            <motion.ul
-              variants={staggerContainer}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, margin: "-60px" }}
-              className="space-y-3"
-            >
-              {WORK_VALUES.map((val, idx) => (
-                <motion.li
-                  key={idx}
-                  variants={staggerItem}
-                  className="group/item flex items-start gap-3.5 rounded-xl border border-white/[0.05] bg-[#121212] p-4 transition-colors hover:border-sp-green/25 hover:bg-[#161616]"
-                >
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sp-green/10 border border-sp-green/20 font-mono text-[11px] font-bold text-sp-green-light">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <p className="text-sm sm:text-[15px] text-zinc-200 leading-snug">
-                    {val}
-                  </p>
-                </motion.li>
-              ))}
-            </motion.ul>
+            <h2 className="text-xl font-bold text-white">Nilai Kerja</h2>
           </div>
-        </Reveal>
+
+          <ul className="about-values-list space-y-3">
+            {WORK_VALUES.map((val, idx) => (
+              <li
+                key={idx}
+                className="about-value-item flex items-start gap-3.5 p-4 rounded-xl bg-[#121212] border border-white/[0.05]"
+              >
+                <span className="font-mono text-xs font-bold text-sp-green-light bg-sp-green/15 border border-sp-green/25 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+                  {idx + 1}
+                </span>
+                <p className="text-sm sm:text-base text-zinc-200 leading-snug">
+                  {val}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </div>
   );
