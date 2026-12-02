@@ -1,5 +1,3 @@
-import { image } from "framer-motion/client";
-
 const projects = [
   {
     name: "SIMMAS",
